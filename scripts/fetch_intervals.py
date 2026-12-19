@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://intervals.icu/api/v1"
-RUN_TYPES = {"Run", "VirtualRun", "TrailRun", "Hike"}
+RUN_TYPES = {"Run", "VirtualRun", "TrailRun", "Hike", "RockClimbing"}
 # Zepp에서 등산이 Walk로 들어오는 경우가 있어, 오르막이 큰 Walk는 등산으로 보고 같이 받는다
 WALK_AS_HIKE_MIN_GAIN_M = 150
 
@@ -101,7 +101,7 @@ def main():
     runs = [a for a in acts if wanted(a)]
     from collections import Counter
     print("전체 활동 유형:", dict(Counter(a.get("type") for a in acts)))
-    print(f"활동 {len(acts)}건 중 대상(러닝·트레일·등산) {len(runs)}건 ({oldest}~)")
+    print(f"활동 {len(acts)}건 중 대상(러닝·트레일·등산·클라이밍) {len(runs)}건 ({oldest}~)")
 
     saved, report_lines = 0, []
     for a in runs:
