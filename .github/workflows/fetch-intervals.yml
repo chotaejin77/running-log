@@ -1,0 +1,46 @@
+name: Fetch Intervals.icu runs
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # 매시 17분 (UTC 기준, 한국시간도 매시 17분)
+  workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "며칠 전 활동까지 받을지"
+        default: "45"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-intervals
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch
+        env:
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+          ATHLETE_ID: i631177
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '3' }}
+        run: python scripts/fetch_intervals.py
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "새 데이터 없음"
+          else
+            git commit -m "data: Intervals 러닝 데이터 $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
