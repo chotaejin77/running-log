@@ -32,9 +32,21 @@ def get(path, params=None):
     if params:
         url += "?" + "&".join(f"{k}={v}" for k, v in params.items())
     token = base64.b64encode(f"API_KEY:{key}".encode()).decode()
-    req = urllib.request.Request(url, headers={"Authorization": f"Basic {token}"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read().decode())
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Basic {token}",
+            "User-Agent": "running-log-fetch/1.0 (github.com/chotaejin77/running-log)",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")[:300]
+        print(f"HTTP {e.code} {path} → {body}")
+        raise
 
 
 def strip_location(obj):
