@@ -1,4 +1,4 @@
-"""Intervals.icu에서 러닝 활동의 요약 + 초 단위 스트림을 받아 data/runs/ 에 저장한다.
+"""Intervals.icu에서 러닝·트레일러닝·등산 활동의 요약 + 초 단위 스트림을 받아 data/runs/ 에 저장한다.
 
 - 공개 저장소이므로 위치 정보(GPS 좌표, 지도 polyline 등)는 저장하지 않는다.
 - 이미 받은 활동은 건너뛴다. 단, 최근 2일 활동은 다시 받는다(분석이 늦게 끝나는 경우 대비).
@@ -18,7 +18,17 @@ import urllib.request
 from pathlib import Path
 
 API = "https://intervals.icu/api/v1"
-RUN_TYPES = {"Run", "VirtualRun", "TrailRun"}
+RUN_TYPES = {"Run", "VirtualRun", "TrailRun", "Hike"}
+# Zepp에서 등산이 Walk로 들어오는 경우가 있어, 오르막이 큰 Walk는 등산으로 보고 같이 받는다
+WALK_AS_HIKE_MIN_GAIN_M = 150
+
+
+def wanted(a):
+    if a.get("type") in RUN_TYPES:
+        return True
+    if a.get("type") == "Walk":
+        return (a.get("total_elevation_gain") or 0) >= WALK_AS_HIKE_MIN_GAIN_M
+    return False
 LOCATION_HINTS = ("lat", "lng", "polyline", "map", "location", "route")
 DROP_STREAMS = {"latlng"}
 
@@ -88,8 +98,10 @@ def main():
     recent_cutoff = (today - dt.timedelta(days=2)).isoformat()
 
     acts = get(f"/athlete/{athlete}/activities", {"oldest": oldest, "newest": newest})
-    runs = [a for a in acts if a.get("type") in RUN_TYPES]
-    print(f"활동 {len(acts)}건 중 러닝 {len(runs)}건 ({oldest}~)")
+    runs = [a for a in acts if wanted(a)]
+    from collections import Counter
+    print("전체 활동 유형:", dict(Counter(a.get("type") for a in acts)))
+    print(f"활동 {len(acts)}건 중 대상(러닝·트레일·등산) {len(runs)}건 ({oldest}~)")
 
     saved, report_lines = 0, []
     for a in runs:

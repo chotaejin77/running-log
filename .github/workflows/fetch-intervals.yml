@@ -1,4 +1,4 @@
-name: Fetch Intervals.icu runs
+name: Fetch Intervals.icu runs and hikes
 
 on:
   schedule:
